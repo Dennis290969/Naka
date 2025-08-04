@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>NAKA Puzzle Brute Force</title>
+  <script src="https://cdn.ethers.io/lib/ethers-5.7.2.umd.min.js"></script>
+  <style>
+    body { font-family: sans-serif; padding: 1em; background: #f8f8f8; }
+    button { padding: 0.5em 1em; margin: 0.5em 0; }
+    #log { white-space: pre-wrap; background: #fff; padding: 1em; border: 1px solid #ccc; height: 300px; overflow-y: scroll; }
+  </style>
+</head>
+<body>
+  <h2>🧩 NAKA Easter Egg Brute Forcer</h2>
+  <p>This app scans for valid seeds using <code>initializeProfile()</code>. Safe, read-only, no gas.</p>
+
+  <button onclick="connect()">🔗 Connect Wallet</button><br>
+  <button onclick="start()">🚀 Start Brute Force</button>
+
+  <div id="log">Log:\n</div>
+
+  <script>
+    let provider, signer, contract;
+    const contractAddress = "0x7B52727DC47ef05143a77c4D8a3650CbE79219f3"; // <--- Replace this
+    const abi = [
+      "function initializeProfile(uint256 seed) public pure returns (bool)"
+    ];
+
+    function log(msg) {
+      const el = document.getElementById('log');
+      el.textContent += msg + '\n';
+      el.scrollTop = el.scrollHeight;
+    }
+
+    async function connect() {
+      if (typeof window.ethereum === 'undefined') {
+        alert("Please open this in MetaMask Mobile browser or WalletConnect-compatible browser.");
+        return;
+      }
+
+      provider = new ethers.providers.Web3Provider(window.ethereum);
+      await provider.send("eth_requestAccounts", []);
+      signer = provider.getSigner();
+      contract = new ethers.Contract(contractAddress, abi, signer);
+      const address = await signer.getAddress();
+      log(`✅ Connected as ${address}`);
+    }
+
+    async function start() {
+      if (!contract) {
+        log("⚠️ Connect wallet first.");
+        return;
+      }
+
+      let found = 0;
+      let currentSeed = 1;
+      const maxTries = 100000;
+      const delay = 20;
+
+      for (let i = 0; i < maxTries; i++) {
+        try {
+          const result = await contract.initializeProfile(currentSeed);
+          if (result) {
+            log(`🎉 Found valid seed: ${currentSeed}`);
+            found++;
+            if (found >= 5) break;
+          }
+        } catch (e) {
+          log(`❌ Error on seed ${currentSeed}`);
+        }
+        currentSeed++;
+        await new Promise(r => setTimeout(r, delay));
+      }
+
+      log("🔍 Done scanning.");
+    }
+  </script>
+</body>
+</html>
